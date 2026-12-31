@@ -1,0 +1,65 @@
+import asyncio
+import importlib
+import logging
+
+from pyrogram import idle
+
+import config
+from AngelxMusic import LOGGER, nand, userbot
+from AngelxMusic.core.call import Angel
+from AngelxMusic.core.storage import janitor
+from AngelxMusic.misc import sudo
+from AngelxMusic.plugins import ALL_MODULES
+from AngelxMusic.utils.database import get_banned_users, get_gbanned
+from config import BANNED_USERS
+
+
+class _EndedCallNoiseFilter(logging.Filter):
+    def filter(self, record):
+        message = record.getMessage()
+        return not ("SetVideoCallStatus" in message and "GROUPCALL_FORBIDDEN" in message)
+
+
+logging.getLogger("asyncio").addFilter(_EndedCallNoiseFilter())
+
+
+async def init():
+    if (
+        not config.STRING1
+        and not config.STRING2
+        and not config.STRING3
+        and not config.STRING4
+        and not config.STRING5
+    ):
+        LOGGER(__name__).error("Assistant client variables not defined, exiting...")
+        exit()
+    await sudo()
+    try:
+        users = await get_gbanned()
+        for user_id in users:
+            BANNED_USERS.add(user_id)
+        users = await get_banned_users()
+        for user_id in users:
+            BANNED_USERS.add(user_id)
+    except:
+        pass
+    await nand.start()
+    for all_module in ALL_MODULES:
+        importlib.import_module("AngelxMusic.plugins" + all_module)
+    LOGGER("AngelxMusic.plugins").info("Successfully Imported Modules...")
+    await userbot.start()
+    await Angel.start()
+    await Angel.decorators()
+    janitor_task = asyncio.create_task(janitor())
+    LOGGER("AngelxMusic").info(
+    "\x53\x68\x72\x75\x74\x69\x78\x20\x4d\x75\x73\x69\x63\x20\x42\x6f\x74\x20\x53\x74\x61\x72\x74\x65\x64\x20\x53\x75\x63\x63\x65\x73\x73\x66\x75\x6c\x6c\x79\x2e\n\n\x44\x6f\x6e'\x74\x20\x66\x6f\x72\x67\x65\x74\x20\x74\x6f\x20\x76\x69\x73\x69\x74\x20\x40\x53\x68\x72\x75\x74\x69\x42\x6f\x74\x73"
+)
+    await idle()
+    janitor_task.cancel()
+    await nand.stop()
+    await userbot.stop()
+    LOGGER("AngelxMusic").info("Stopping AngelxMusic Music Bot...")
+
+
+if __name__ == "__main__":
+    asyncio.get_event_loop().run_until_complete(init())
